@@ -49,7 +49,7 @@ body:not(.awake){cursor:none}
 
 /* main stage */
 .main{position:absolute;left:560px;top:0;right:0;bottom:96px;overflow:hidden}
-.bgword{position:absolute;right:-30px;bottom:30px;font:900 460px/.8 var(--display);color:rgba(245,180,0,.04);-webkit-text-stroke:3px rgba(245,180,0,.34);white-space:nowrap;text-transform:uppercase;pointer-events:none;animation:drift 26s ease-in-out infinite alternate}
+.bgword{position:absolute;right:-30px;bottom:30px;font:900 460px/.8 var(--display);color:transparent;background:linear-gradient(180deg,rgba(255,190,40,.20),rgba(255,120,20,.04) 85%);-webkit-background-clip:text;background-clip:text;white-space:nowrap;text-transform:uppercase;pointer-events:none;animation:drift 26s ease-in-out infinite alternate}
 .segwrap{position:absolute;left:96px;right:96px;top:84px;bottom:118px}
 .seg{position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column}
 .seg.out{animation:segout .5s cubic-bezier(.6,0,.8,.4) forwards}
@@ -882,11 +882,10 @@ var Showcase=(function(){
     if(!ROOT)build();
     var my=++tok,img=new Image(),done=false;
     var bail=function(){if(done||my!==tok)return;done=true;stop();if(opts.fail)opts.fail()};
-    var slow=setTimeout(bail,6000);
     if(!ROOT.hidden&&curSrc!==opts.src){ROOT.hidden=true;ROOT.classList.remove('go')}   // never show the previous person's photo while this one loads
     img.onerror=bail;
     img.onload=function(){
-      clearTimeout(slow);if(done||my!==tok)return;done=true;
+      if(done||my!==tok)return;done=true;
       if(!img.naturalWidth){if(opts.fail)opts.fail();return}
       var text=!!(opts.title||opts.note),a=img.naturalWidth/img.naturalHeight;
       var maxH=text?(opts.spotlight?760:820):940,maxW=text?820:1560,h=maxH,w=h*a;if(w>maxW){w=maxW;h=w/a}
