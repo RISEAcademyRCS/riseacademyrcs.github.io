@@ -307,6 +307,47 @@ a.hb{text-decoration:none;display:inline-block}
   .ttrack{animation:none}
   .seg.in .wl .school::after{animation:none}
 }
+
+/* birthday takeover: one full-screen celebration per birthday, themed by what the student likes */
+#bday{position:absolute;top:0;right:0;bottom:0;left:0;z-index:38;overflow:hidden;background:#0B0806;opacity:0;transition:opacity .5s}
+#bday.vis{opacity:1}
+#bday .bd-bg{position:absolute;top:0;right:0;bottom:0;left:0}
+#bday .bd-fx{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;overflow:hidden}
+#bday .bd-emo{position:absolute;line-height:1;transform:scale(0);filter:drop-shadow(0 18px 30px rgba(0,0,0,.45))}
+#bday.go .bd-emo{animation:bdPop .7s cubic-bezier(.2,1.6,.4,1) forwards,bdFloat var(--fd) ease-in-out infinite alternate;animation-delay:var(--pd),calc(var(--pd) + .7s)}
+#bday .bd-flake{position:absolute;top:-30px;border-radius:50%;background:#fff;opacity:.85;animation:bdSnow var(--sd) linear infinite;animation-delay:var(--sdl)}
+#bday .bd-conf{position:absolute;top:-40px;width:16px;height:30px;border-radius:3px;animation:fall var(--sd) linear infinite;animation-delay:var(--sdl)}
+#bday .bd-lights{position:absolute;left:0;right:0;top:0;height:120px;display:flex;justify-content:space-around;align-items:flex-start;padding:0 40px}
+#bday .bd-lights::before{content:"";position:absolute;left:0;right:0;top:26px;height:3px;background:rgba(255,255,255,.25)}
+#bday .bd-lights i{width:26px;height:40px;margin-top:20px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 24px var(--c);animation:bdTwinkle 1.6s ease-in-out infinite;animation-delay:var(--dl)}
+#bday .bd-main{position:absolute;left:0;right:0;top:50%;transform:translateY(-52%);text-align:center;padding:0 160px}
+#bday .bd-kick{display:inline-flex;align-items:center;gap:16px;padding:14px 34px;border-radius:999px;background:var(--gold);color:#1A0B02;font:900 40px var(--display);letter-spacing:.12em;text-transform:uppercase;opacity:0}
+#bday.go .bd-kick{animation:bdUp .7s cubic-bezier(.16,.84,.24,1) .2s forwards}
+#bday .bd-name{margin-top:18px;font:900 330px/.86 var(--display);text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
+#bday .bd-name span{display:inline-block;opacity:0;transform:translateY(40%) scale(.85);padding:.06em .01em 0;background:linear-gradient(180deg,#fff 0%,var(--c1l) 45%,var(--gold) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#bday.go .bd-name span{animation:bdLetter .8s cubic-bezier(.2,1.4,.4,1) forwards;animation-delay:calc(var(--i)*70ms + .45s)}
+#bday .bd-tag{margin-top:26px;font:800 74px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;color:var(--ash);opacity:0}
+#bday .bd-note{margin-top:18px;font:600 42px/1.25 var(--body);color:var(--ash);opacity:0}
+#bday .bd-likes{margin-top:34px;display:flex;justify-content:center;flex-wrap:wrap;gap:16px;opacity:0}
+#bday .bd-likes span{display:inline-flex;align-items:center;gap:12px;padding:12px 28px;border-radius:999px;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);font:700 36px var(--body);color:var(--ash)}
+#bday .bd-likes small{font:700 22px var(--body);letter-spacing:.24em;color:var(--smoke);align-self:center;margin-right:4px}
+#bday.go .bd-tag{animation:bdUp .8s cubic-bezier(.16,.84,.24,1) 1.3s forwards}
+#bday.go .bd-note{animation:bdUp .8s cubic-bezier(.16,.84,.24,1) 1.6s forwards}
+#bday.go .bd-likes{animation:bdUp .8s cubic-bezier(.16,.84,.24,1) 1.9s forwards}
+#bday .bd-foot{position:absolute;left:0;right:0;bottom:54px;display:flex;justify-content:center;align-items:center;gap:18px;font:700 28px var(--body);letter-spacing:.2em;text-transform:uppercase;color:var(--smoke)}
+#bday .bd-foot i{width:64px;height:68px;background:var(--logo) center/contain no-repeat}
+@keyframes bdPop{to{transform:scale(1)}}
+@keyframes bdFloat{from{translate:0 0;rotate:-6deg}to{translate:0 -34px;rotate:6deg}}
+@keyframes bdSnow{from{transform:translate(0,0)}to{transform:translate(var(--sx),1160px)}}
+@keyframes bdTwinkle{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes bdUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes bdLetter{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  #bday *{animation:none!important}
+  #bday .bd-emo{transform:none}
+  #bday .bd-kick,#bday .bd-tag,#bday .bd-note,#bday .bd-likes,#bday .bd-name span{opacity:1;transform:none}
+  #bday .bd-flake,#bday .bd-conf{display:none}
+}
 </style>
 </head>
 <body>
@@ -502,6 +543,7 @@ function playlist(now){
   if(locked)return [{key:'lock',label:'RISE Live',word:'RISE',dur:3600,render:rLock}];
   var on=S.settings.segments,base=Math.max(5,num(S.settings.seconds)||12),t=ymd(now),out=[];
   if(on.welcome)out.push({key:'welcome',label:'Welcome',word:'RISE',dur:base,render:rWelcome});
+  if(on.shout)shoutsFor(t).filter(function(s){return s.kind==='birthday'}).forEach(function(b,i){out.push({key:'bday',sub:i,label:'Birthday',word:'PARTY',dur:Math.max(15,base+3),render:function(el){el.innerHTML='<div class="kick k">Happy Birthday</div>';Birthday.start(b)}})});
   var ch=champHouses();
   if(on.champ&&ch&&(FORCE_CHAMP||now.getDay()===5))out.push({key:'champ',label:'Champion',word:'CHAMPION',dur:26,render:rChamp});
   var yd=pday(S.settings.lastDay)?daysUntil(S.settings.lastDay):-1;
@@ -522,7 +564,7 @@ function playlist(now){
     else if(!s.photo||imgFailed(s.photo))out.push({key:'spot',sub:i,label:'Spotlight',word:'PROUD',dur:base,render:function(el){rSpot(el,s)}});
   });
   if(on.shout){var sa=shoutsFor(t),sb=sa.filter(function(s){return s.kind==='birthday'}),so=sa.filter(function(s){return s.kind!=='birthday'}),sp=[];
-    if(sb.length){sp.push({b:sb,o:so.slice(0,2)});so=so.slice(2)}chunk(so,4).forEach(function(c){sp.push({b:[],o:c})});
+    chunk(so,4).forEach(function(c){sp.push({b:[],o:c})});
     sp.forEach(function(p,i){out.push({key:'shout',sub:i,label:'Shoutouts',word:'SHOUT',dur:base+2,render:function(el){rShout(el,p,i,sp.length)}})})}
   if(on.count&&nextCountdowns(now).length)out.push({key:'count',label:'Countdown',word:'SOON',dur:base,render:rCount});
   return out;
@@ -961,6 +1003,66 @@ var Showcase=(function(){
   return {start:start,stop:stop,active:function(){return !!ROOT&&!ROOT.hidden}};
 })();
 
+
+/* ---------- Birthday takeover: a full-screen celebration built around what the student likes ---------- */
+var BTHEMES=[["Soccer", "Sports", "⚽🥅", "#1FA34A", "#0B5D2A", "GOAL! Another year scored."], ["Basketball", "Sports", "🏀🔥", "#FF7A1A", "#7A2E00", "Nothing but net this year."], ["Football", "Sports", "🏈🏆", "#8B4A1E", "#1E3A8A", "Touchdown! A brand-new year."], ["Baseball", "Sports", "⚾🧢", "#E23B3B", "#1E3A8A", "A home run of a year ahead."], ["Softball", "Sports", "🥎🧤", "#F4D21E", "#1E3A8A", "Swing big this year!"], ["Volleyball", "Sports", "🏐💥", "#F5B400", "#1E5AA8", "Set, spike, celebrate!"], ["Track & Field", "Sports", "🏃🏅", "#E8321A", "#F5B400", "On your mark: fastest year yet."], ["Running", "Sports", "👟🏃", "#FF6A1A", "#2C2C2C", "Run into your best year."], ["Wrestling", "Sports", "🤼💪", "#8E1B1B", "#F5B400", "Pinned it: another great year."], ["WWE", "Sports", "🤼🏆", "#F5B400", "#111827", "Main-event birthday!"], ["Boxing", "Sports", "🥊🔥", "#D62828", "#1A1A1A", "Knock this year out!"], ["MMA", "Sports", "🥊🏆", "#B91C1C", "#111111", "Champion energy all year."], ["Martial Arts", "Sports", "🥋🥇", "#E2E8F0", "#B91C1C", "Black-belt level birthday."], ["Tennis", "Sports", "🎾🏆", "#C6E23B", "#1F7A3A", "Ace your new year!"], ["Swimming", "Sports", "🏊🌊", "#0EA5E9", "#0B3A6E", "Make a splash this year!"], ["Gymnastics", "Sports", "🤸⭐", "#C026D3", "#F5B400", "Stick the landing this year!"], ["Cheer", "Sports", "📣✨", "#F43F5E", "#F5B400", "Give me a B for Birthday!"], ["Dance", "Sports", "💃🕺", "#DB2777", "#7C3AED", "Dance into the new year!"], ["Skateboarding", "Sports", "🛹🔥", "#F97316", "#1F2937", "Kickflip into a new year."], ["BMX & Bikes", "Sports", "🚲🔥", "#0EA5E9", "#F97316", "Ride hard, celebrate harder."], ["Hockey", "Sports", "🏒🥅", "#38BDF8", "#0F172A", "Score big this year!"], ["Golf", "Sports", "⛳🏆", "#16A34A", "#F5B400", "Hole in one of a birthday!"], ["Fishing", "Sports", "🎣🐟", "#0EA5E9", "#166534", "Reel in a great year!"], ["Hunting", "Sports", "🦌🌲", "#6B4F2A", "#166534", "Bag the best year yet."], ["Weightlifting", "Sports", "💪🏆", "#EF4444", "#111827", "Stronger every year."], ["Fitness & Gym", "Sports", "💪🔥", "#F97316", "#111827", "New year, new PR!"], ["Yoga", "Sports", "🌿✨", "#A78BFA", "#14B8A6", "Breathe in. Celebrate."], ["Bowling", "Sports", "🎳🎉", "#7C3AED", "#F5B400", "Strike! Happy birthday."], ["Racing", "Sports", "🏁🚗", "#DC2626", "#111827", "Full speed into a new year!"], ["Chess", "Games", "👑🧠", "#E5E7EB", "#1F2937", "Checkmate! Another year won."], ["Video Games", "Games", "🎮🕹️", "#7C3AED", "#22D3EE", "Level up! Another year unlocked."], ["Esports", "Games", "🎮🏆", "#7C3AED", "#22D3EE", "GG! Next level unlocked."], ["Minecraft", "Games", "🟩⛏️", "#22C55E", "#78350F", "Craft your best year yet."], ["Fortnite", "Games", "🎯🪂", "#8B5CF6", "#F59E0B", "Victory Royale birthday!"], ["Roblox", "Games", "🧱🎮", "#EF4444", "#111827", "Building an epic new year."], ["Call of Duty", "Games", "🎯🎖️", "#4B5563", "#F59E0B", "Mission: celebrate."], ["NBA 2K", "Games", "🏀🎮", "#2563EB", "#EF4444", "Max-rated birthday!"], ["Madden", "Games", "🏈🎮", "#1E3A8A", "#DC2626", "Game-winning birthday drive."], ["EA FC / FIFA", "Games", "⚽🎮", "#16A34A", "#0F172A", "Ultimate-team birthday."], ["Pokémon", "Games", "⚡🔴", "#FACC15", "#DC2626", "Evolving into a new year!"], ["Mario", "Games", "🍄⭐", "#DC2626", "#2563EB", "Power-up! It's your birthday."], ["Zelda", "Games", "🛡️⚔️", "#16A34A", "#F5B400", "Your legend continues."], ["Among Us", "Games", "🚀👀", "#EF4444", "#1E293B", "Not sus at all: it's your day!"], ["Board Games", "Games", "🎲🎉", "#F59E0B", "#7C3AED", "Roll the dice on a great year."], ["Card Games", "Games", "🃏✨", "#DC2626", "#111827", "You hold the winning hand."], ["Retro Games", "Games", "👾🕹️", "#22D3EE", "#DB2777", "Insert coin: new year starts."], ["Puzzles", "Games", "🧩💡", "#3B82F6", "#F59E0B", "Every piece of this year fits."], ["Rubik's Cube", "Games", "🟥🟦", "#EF4444", "#2563EB", "Solved: another great year."], ["Music", "Music", "🎵🎧", "#A855F7", "#F5B400", "This year is your song."], ["Hip Hop", "Music", "🎤🔥", "#F5B400", "#111827", "Drop the beat, it's your day!"], ["Rap", "Music", "🎤💯", "#EF4444", "#111827", "Bars all year long."], ["R&B", "Music", "🎶💜", "#7C3AED", "#DB2777", "Smooth vibes on your day."], ["Pop", "Music", "🎤✨", "#EC4899", "#8B5CF6", "Pop-star birthday!"], ["Country", "Music", "🤠🎸", "#B45309", "#F5B400", "Yeehaw, it's your birthday!"], ["Rock", "Music", "🎸⚡", "#DC2626", "#111827", "Rock this new year!"], ["Latin Music", "Music", "💃🎺", "#F97316", "#DC2626", "¡Feliz cumpleaños! Let's dance."], ["Reggaeton", "Music", "🔊🔥", "#F59E0B", "#DB2777", "Turn it up, it's your day!"], ["K-pop", "Music", "💖🎤", "#EC4899", "#60A5FA", "Idol-level birthday!"], ["Gospel", "Music", "🎶🙏", "#F5B400", "#7C3AED", "Blessed and celebrated today."], ["Jazz", "Music", "🎷✨", "#F59E0B", "#1E3A8A", "Smooth as jazz. Happy birthday!"], ["Drums", "Music", "🥁🔥", "#DC2626", "#F5B400", "Keep the beat going!"], ["Guitar", "Music", "🎸🎶", "#B45309", "#111827", "Strum into a new year."], ["Piano", "Music", "🎹🎶", "#E5E7EB", "#111827", "Hit all the right notes."], ["Singing", "Music", "🎤🎶", "#EC4899", "#F5B400", "Sing it loud, it's your day!"], ["DJ", "Music", "🎧🔊", "#22D3EE", "#7C3AED", "Spin up a great year."], ["Band", "Music", "🎺🥁", "#F5B400", "#1E3A8A", "Strike up the band!"], ["Music Production", "Music", "🎧💿", "#6366F1", "#22D3EE", "Producing a hit of a year."], ["Drawing", "Arts", "✏️🎨", "#F59E0B", "#DB2777", "Draw up your best year."], ["Painting", "Arts", "🎨🖌️", "#EF4444", "#3B82F6", "A masterpiece of a year."], ["Anime", "Arts", "🍥⚡", "#EC4899", "#7C3AED", "Main-character birthday energy."], ["Manga", "Arts", "📖⚡", "#9CA3AF", "#EF4444", "A new chapter starts today."], ["Comics", "Arts", "💥📚", "#F5B400", "#DC2626", "POW! Happy birthday!"], ["Photography", "Arts", "📸✨", "#0EA5E9", "#F5B400", "Picture-perfect birthday."], ["Graphic Design", "Arts", "🎨💻", "#F43F5E", "#6366F1", "Designing an amazing year."], ["Fashion", "Arts", "👗✨", "#DB2777", "#F5B400", "Serving looks all year."], ["Sneakers", "Arts", "👟🔥", "#F97316", "#111827", "Fresh kicks, fresh year."], ["Makeup", "Arts", "💄✨", "#DB2777", "#F9A8D4", "Glowing into a new year."], ["Nails", "Arts", "💅✨", "#EC4899", "#A78BFA", "Nailed it: happy birthday!"], ["Hair & Braids", "Arts", "💇✨", "#A855F7", "#F59E0B", "Crowned for your birthday."], ["Crafts", "Arts", "✂️🧶", "#F59E0B", "#10B981", "Handmade for an awesome year."], ["Sewing", "Arts", "🧵🪡", "#EC4899", "#6366F1", "Stitching together a great year."], ["Writing", "Arts", "✍️📓", "#6366F1", "#F5B400", "Write your best chapter yet."], ["Poetry", "Arts", "📜🖋️", "#8B5CF6", "#F5B400", "Your year, your verse."], ["Theater", "Arts", "🎭✨", "#DC2626", "#F5B400", "Center stage today!"], ["Movies", "Arts", "🎬🍿", "#DC2626", "#F5B400", "Starring in today's feature!"], ["YouTube", "Arts", "▶️🎥", "#EF4444", "#111827", "Like, subscribe, celebrate!"], ["TikTok", "Arts", "📱🎵", "#22D3EE", "#EC4899", "Going viral: it's your birthday!"], ["Content Creation", "Arts", "🎥📱", "#6366F1", "#F43F5E", "New year, new content."], ["Cooking", "Arts", "🍳🔥", "#F97316", "#16A34A", "Cooking up a great year."], ["Baking", "Arts", "🧁🍰", "#F9A8D4", "#F59E0B", "Sweetest birthday ever!"], ["Coding", "Science & Tech", "💻⌨️", "#22C55E", "#0F172A", "Hello, new year!"], ["Robotics", "Science & Tech", "🤖⚙️", "#60A5FA", "#F59E0B", "Powered up for a new year."], ["Science", "Science & Tech", "🔬🧪", "#22D3EE", "#8B5CF6", "Experimenting with an amazing year."], ["Space", "Science & Tech", "🚀🪐", "#6366F1", "#0F172A", "To infinity and a new year!"], ["Math", "Science & Tech", "➗📐", "#3B82F6", "#F59E0B", "Adding another great year."], ["Engineering", "Science & Tech", "🛠️⚙️", "#F59E0B", "#475569", "Engineered for an epic year."], ["LEGO & Building", "Science & Tech", "🧱🏗️", "#EF4444", "#F5B400", "Building your best year."], ["Cars", "Science & Tech", "🚗💨", "#DC2626", "#111827", "Revving into a new year."], ["Trucks", "Science & Tech", "🛻💪", "#2563EB", "#F59E0B", "Hauling in a great year."], ["Motorcycles", "Science & Tech", "🏍️💨", "#F97316", "#111827", "Full-throttle birthday!"], ["Mechanics", "Science & Tech", "🔧⚙️", "#94A3B8", "#F97316", "Tuned up for a great year."], ["Airplanes", "Science & Tech", "✈️☁️", "#38BDF8", "#1E3A8A", "Taking off into a new year."], ["Trains", "Science & Tech", "🚂💨", "#B91C1C", "#111827", "All aboard the birthday train!"], ["Gadgets & Tech", "Science & Tech", "📱⚡", "#3B82F6", "#22D3EE", "Upgraded to a new version!"], ["AI", "Science & Tech", "🤖✨", "#8B5CF6", "#22D3EE", "Smartest birthday yet."], ["Electronics", "Science & Tech", "🔌💡", "#F5B400", "#0F172A", "Lighting up a new year."], ["Dogs", "Animals & Nature", "🐶🦴", "#F59E0B", "#78350F", "Pawsome birthday!"], ["Cats", "Animals & Nature", "🐱🧶", "#F472B6", "#6B7280", "Purr-fect birthday!"], ["Horses", "Animals & Nature", "🐴🌾", "#92400E", "#F5B400", "Galloping into a new year."], ["Reptiles", "Animals & Nature", "🦎🐍", "#16A34A", "#84CC16", "Cold-blooded, warm wishes!"], ["Dinosaurs", "Animals & Nature", "🦖🦕", "#22C55E", "#F59E0B", "Roar! Happy birthday!"], ["Sharks", "Animals & Nature", "🦈🌊", "#0EA5E9", "#0F172A", "Fin-tastic birthday!"], ["Ocean", "Animals & Nature", "🌊🐠", "#0EA5E9", "#14B8A6", "Ride the wave into a new year."], ["Wild Animals", "Animals & Nature", "🦁🐯", "#F59E0B", "#78350F", "Roar into your new year!"], ["Pandas", "Animals & Nature", "🐼🎋", "#E5E7EB", "#16A34A", "Un-bear-ably happy birthday!"], ["Birds", "Animals & Nature", "🦅🐦", "#F59E0B", "#1E3A8A", "Soar high this year!"], ["Bugs & Insects", "Animals & Nature", "🐞🦋", "#EF4444", "#22C55E", "Buzzing about your birthday!"], ["Outdoors", "Animals & Nature", "🌲⛰️", "#16A34A", "#0EA5E9", "Adventure all year long."], ["Camping", "Animals & Nature", "🏕️🔥", "#F97316", "#166534", "S'more fun this year!"], ["Gardening", "Animals & Nature", "🌻🌱", "#84CC16", "#F5B400", "Growing into a great year."], ["Farming", "Animals & Nature", "🚜🌽", "#F5B400", "#16A34A", "Harvesting a great year."], ["Weather & Storms", "Animals & Nature", "⛈️🌪️", "#6366F1", "#94A3B8", "A storm of birthday wishes!"], ["Pizza", "Food", "🍕🔥", "#F97316", "#DC2626", "A slice of birthday fun!"], ["Tacos", "Food", "🌮🎉", "#F59E0B", "#16A34A", "Taco 'bout a great birthday!"], ["Sushi", "Food", "🍣🥢", "#F43F5E", "#111827", "Rolling into a new year."], ["Candy", "Food", "🍬🍭", "#EC4899", "#22D3EE", "Sweet treats for you today!"], ["Ice Cream", "Food", "🍦🍨", "#F9A8D4", "#FDE68A", "Have a scoop-er birthday!"], ["Chicken Wings", "Food", "🍗🔥", "#F97316", "#7C2D12", "Wing it: it's your day!"], ["Burgers & Fries", "Food", "🍔🍟", "#F59E0B", "#DC2626", "Stack up a great year!"], ["Spicy Snacks", "Food", "🌶️🔥", "#DC2626", "#7C3AED", "Hot birthday, spicy year!"], ["Desserts", "Food", "🍰🍩", "#F472B6", "#F59E0B", "Sweetest day of the year!"], ["Fruit", "Food", "🍓🍉", "#EF4444", "#22C55E", "One in a melon!"], ["Chips & Snacks", "Food", "🥨🍿", "#F59E0B", "#DC2626", "Snack-tastic birthday!"], ["Boba & Drinks", "Food", "🧋✨", "#A78BFA", "#F59E0B", "Sip, sip, hooray!"], ["Breakfast", "Food", "🥞🥓", "#F59E0B", "#92400E", "Stack the pancakes, it's your day!"], ["Superheroes", "Stories", "🦸⚡", "#DC2626", "#2563EB", "Heroes get birthdays too!"], ["Marvel", "Stories", "🦸💥", "#DC2626", "#F5B400", "Assemble the party!"], ["DC", "Stories", "🦇⚡", "#1E3A8A", "#F5B400", "Hero-level birthday!"], ["Spider-Man", "Stories", "🕷️🕸️", "#DC2626", "#1E3A8A", "Your friendly neighborhood birthday!"], ["Star Wars", "Stories", "⭐⚔️", "#F5B400", "#111827", "May the birthday be with you."], ["Harry Potter", "Stories", "⚡🧙", "#7C2D12", "#F5B400", "A magical birthday!"], ["Disney", "Stories", "🏰✨", "#3B82F6", "#F9A8D4", "A magical day, just for you."], ["Cartoons", "Stories", "📺😂", "#F59E0B", "#22D3EE", "Animated birthday fun!"], ["Scary Movies", "Stories", "👻🎃", "#7C3AED", "#F97316", "Spooky-good birthday!"], ["Fantasy & Dragons", "Stories", "🐉⚔️", "#7C3AED", "#16A34A", "Your epic quest continues."], ["Mysteries", "Stories", "🔍🕵️", "#94A3B8", "#F5B400", "Case solved: it's your birthday!"], ["Reading", "Stories", "📚✨", "#6366F1", "#F5B400", "A new chapter begins!"], ["History", "School & Life", "🏛️📜", "#92400E", "#F5B400", "Making history today."], ["Geography & Maps", "School & Life", "🗺️🧭", "#16A34A", "#0EA5E9", "Explore a brand-new year."], ["Languages", "School & Life", "🗣️🌎", "#0EA5E9", "#F59E0B", "Happy birthday in every language!"], ["Travel", "School & Life", "✈️🌍", "#0EA5E9", "#F59E0B", "Adventures await this year!"], ["Family", "School & Life", "🏠❤️", "#EF4444", "#F59E0B", "Celebrated by everyone who loves you."], ["Friends", "School & Life", "🤝🎉", "#F59E0B", "#EC4899", "Your crew is celebrating you!"], ["Helping Others", "School & Life", "🤲❤️", "#EF4444", "#F5B400", "You make RISE better every day."], ["Leadership", "School & Life", "👑⭐", "#F5B400", "#7C3AED", "Leading the way into a new year."], ["Volunteering", "School & Life", "🙌💛", "#F5B400", "#16A34A", "Thank you for giving back!"], ["Faith", "School & Life", "🙏✨", "#F5B400", "#6366F1", "Blessed birthday!"], ["Shopping", "School & Life", "🛍️✨", "#EC4899", "#F5B400", "Treat yourself, it's your day!"], ["Memes", "School & Life", "😂💯", "#F59E0B", "#111827", "Certified birthday legend."], ["Jokes & Comedy", "School & Life", "🤣🎤", "#F59E0B", "#EC4899", "No joke: it's your birthday!"], ["Magic Tricks", "School & Life", "🎩✨", "#7C3AED", "#F5B400", "Abracadabra, happy birthday!"], ["Sleeping & Naps", "School & Life", "😴💤", "#6366F1", "#A78BFA", "Rest up, birthday star!"], ["Money & Business", "School & Life", "💰📈", "#16A34A", "#F5B400", "Investing in a great year!"], ["First Responders", "School & Life", "🚒🚓", "#DC2626", "#2563EB", "Saluting your birthday!"], ["Military", "School & Life", "🎖️⭐", "#4D7C0F", "#F5B400", "Salute to the birthday star!"], ["Medicine & Nursing", "School & Life", "🩺❤️", "#0EA5E9", "#EF4444", "Healthy, happy birthday!"], ["Teaching", "School & Life", "🍎📚", "#EF4444", "#16A34A", "Top-of-the-class birthday!"], ["Coffee", "School & Life", "☕✨", "#92400E", "#F5B400", "Brewing up a great year!"]];
+var Birthday=(function(){
+  var ROOT=null,hideT=null,tok=0,BY={};
+  BTHEMES.forEach(function(t){BY[t[0].toLowerCase()]=t});
+  function rgb(h){h=String(h||'#F5B400').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');var n=parseInt(h.slice(0,6),16);return [n>>16&255,n>>8&255,n&255]}
+  function rgba(h,a){var c=rgb(h);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'}
+  function light(h){var c=rgb(h).map(function(v){return Math.round(v+(255-v)*.45)});return 'rgb('+c.join(',')+')'}
+  function emojis(s){return String(s||'').match(/\p{Extended_Pictographic}\uFE0F?/gu)||[]}
+  /* "Soccer, Minecraft" -> themes; anything not in the list still shows, with a star */
+  function themesFor(likes){
+    return String(likes||'').split(/\s*[,;\/]\s*/).filter(Boolean).slice(0,3).map(function(l){
+      var t=BY[l.toLowerCase()];if(!t)for(var k in BY){if(k.indexOf(l.toLowerCase())===0||l.toLowerCase().indexOf(k)===0){t=BY[k];break}}
+      return t?{label:t[0],emo:t[2],c1:t[3],c2:t[4],tag:t[5]}:{label:l,emo:'⭐🎉',c1:'#F5B400',c2:'#FF6A1A',tag:'Have an amazing year!'}});
+  }
+  function season(d){var m=d.getMonth(),day=d.getDate();
+    if(m===11||(m===0&&day<=6))return 'winter';if(m===9)return 'fall';if(m===1&&day<=14)return 'hearts';return ''}
+  function build(){
+    ROOT=document.createElement('div');ROOT.id='bday';ROOT.hidden=true;
+    ROOT.innerHTML='<div class="bd-bg"></div><div class="bd-fx"></div><div class="bd-main"></div><div class="bd-foot"><i></i>From your RISE Academy family</div>';
+    document.getElementById('stage').appendChild(ROOT);
+  }
+  function rnd(a,b){return a+Math.random()*(b-a)}
+  function start(p){
+    if(!ROOT)build();
+    var my=++tok,th=themesFor(p.likes),main=th[0]||{label:'',emo:'',c1:'#F5B400',c2:'#FF6A1A',tag:'Have an amazing birthday, RISE!'},sea=season(new Date());
+    var c1=main.c1,c2=th[1]?th[1].c1:main.c2;
+    ROOT.style.setProperty('--c1l',light(c1));
+    ROOT.querySelector('.bd-bg').style.background='radial-gradient(1100px 760px at 50% 46%,'+rgba(c1,.5)+',transparent 62%),radial-gradient(900px 700px at 92% 100%,'+rgba(c2,.42)+',transparent 60%),radial-gradient(800px 600px at 4% 0%,'+rgba(c2,.32)+',transparent 60%),'+(sea==='winter'?'linear-gradient(180deg,#071226,#0B0806)':'#0B0806');
+    // floating emoji around the edges, never over the name
+    var pool=[];th.forEach(function(t){pool=pool.concat(emojis(t.emo))});
+    pool=pool.concat(sea==='winter'?['🎄','❄️','🎁','⛄']:sea==='fall'?['🍂','🎃']:sea==='hearts'?['💖','💝']:[]).concat(['🎂','🎉','🎈']);
+    var spots=[[6,16],[20,8],[80,8],[94,18],[3,46],[97,46],[6,76],[15,91],[85,91],[95,76],[36,6],[64,6],[12,62],[88,62]],fx='';
+    spots.forEach(function(s,i){fx+='<i class="bd-emo" style="left:'+(s[0]-4)+'%;top:'+(s[1]-6)+'%;font-size:'+Math.round(rnd(110,180))+'px;--pd:'+(i*0.06).toFixed(2)+'s;--fd:'+rnd(3.5,6).toFixed(1)+'s">'+pool[i%pool.length]+'</i>'});
+    if(sea==='winter'){
+      var lc=['#E5352B','#22C55E','#F5B400','#3B82F6'];fx+='<div class="bd-lights">';for(var l=0;l<22;l++)fx+='<i style="--c:'+lc[l%4]+';--dl:-'+rnd(0,1.6).toFixed(2)+'s"></i>';fx+='</div>';
+      for(var f=0;f<70;f++){var sz=rnd(4,13);fx+='<i class="bd-flake" style="left:'+rnd(0,100).toFixed(1)+'%;width:'+sz.toFixed(0)+'px;height:'+sz.toFixed(0)+'px;--sd:'+rnd(6,13).toFixed(1)+'s;--sdl:-'+rnd(0,13).toFixed(1)+'s;--sx:'+rnd(-80,80).toFixed(0)+'px;opacity:'+rnd(.4,.95).toFixed(2)+'"></i>'}
+    }else{
+      var cc=[c1,c2,'#F5B400','#FF6A1A','#ffffff'];
+      for(var q=0;q<44;q++)fx+='<i class="bd-conf" style="left:'+rnd(0,100).toFixed(1)+'%;background:'+cc[q%cc.length]+';--sd:'+rnd(4,8).toFixed(1)+'s;--sdl:-'+rnd(0,8).toFixed(1)+'s"></i>';
+    }
+    ROOT.querySelector('.bd-fx').innerHTML=fx;
+    var name=String(p.name||''),note=String(p.note||'').trim(),generic=/^happy\s*birthday\W*$/i.test(note.replace(/[\u{1F000}-\u{1FFFF}☀-➿️]/gu,'').trim());
+    var kick='🎂 Happy Birthday'+(sea==='winter'?' · Happy Holidays':'');
+    var tag=p.early?'Happy early birthday! Your day is '+p.early+'.':(main.tag||'Have an amazing birthday!');
+    ROOT.querySelector('.bd-main').innerHTML='<div class="bd-kick">'+esc(kick)+'</div>'+
+      '<div class="bd-name">'+Array.from(name).map(function(ch,i){return '<span style="--i:'+i+'">'+(ch===' '?'&nbsp;':esc(ch))+'</span>'}).join('')+'</div>'+
+      '<div class="bd-tag">'+esc(tag)+'</div>'+
+      (note&&!generic?'<div class="bd-note">'+esc(note)+'</div>':'')+
+      (th.length?'<div class="bd-likes"><small>LOVES</small>'+th.map(function(t){return '<span>'+esc(emojis(t.emo).slice(0,1).join(''))+' '+esc(t.label)+'</span>'}).join('')+'</div>':'');
+    clearTimeout(hideT);ROOT.hidden=false;ROOT.classList.remove('go');
+    // long names shrink to fit the screen
+    var nm=ROOT.querySelector('.bd-name');nm.style.fontSize='';var max=1600;if(nm.scrollWidth>max)nm.style.fontSize=Math.floor(330*max/nm.scrollWidth)+'px';
+    void ROOT.offsetWidth;requestAnimationFrame(function(){if(my===tok)ROOT.classList.add('go','vis')});
+  }
+  function stop(){tok++;if(!ROOT||ROOT.hidden)return;ROOT.classList.remove('vis');clearTimeout(hideT);hideT=setTimeout(function(){ROOT.hidden=true;ROOT.classList.remove('go');ROOT.querySelector('.bd-fx').innerHTML=''},520)}
+  return {start:start,stop:stop,active:function(){return !!ROOT&&!ROOT.hidden&&ROOT.classList.contains('vis')}};
+})();
+
 /* ---------- stage shell ---------- */
 var app=$('#app');
 app.innerHTML=
@@ -1040,6 +1142,7 @@ function renderChips(){
 }
 function show(seg,instant){
   if(seg.key!=='champ')Champion.stop();
+  if(seg.key!=='bday')Birthday.stop();
   if(!seg.overlay)Showcase.stop();
   cur=seg;
   var wipe=$('#wipe');
@@ -1088,7 +1191,7 @@ function frame(){
   var g=spr.getContext('2d'),rg=g.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,'rgba(255,236,170,1)');rg.addColorStop(.25,'rgba(255,170,40,.9)');rg.addColorStop(.6,'rgba(255,90,20,.25)');rg.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);
   function mk(init){return {x:Math.random()*W,y:init?Math.random()*H:H+10,r:1+Math.random()*3.2,vy:.25+Math.random()*.9,ph:Math.random()*6.28,sw:.3+Math.random()*.9,life:.4+Math.random()*.6}}
   for(var i=0;i<(RM?26:80);i++)P.push(mk(true));
-  function draw(){if(Champion.active()||Showcase.active()){requestAnimationFrame(draw);return}x.clearRect(0,0,W,H);x.globalCompositeOperation='lighter';
+  function draw(){if(Champion.active()||Showcase.active()||Birthday.active()){requestAnimationFrame(draw);return}x.clearRect(0,0,W,H);x.globalCompositeOperation='lighter';
     for(var i=0;i<P.length;i++){var p=P[i];if(!RM){p.y-=p.vy*2;p.ph+=.02;p.x+=Math.sin(p.ph)*p.sw;if(p.y<-20)P[i]=p=mk(false)}
       var a=Math.max(0,Math.min(1,p.y/H))*p.life*(.75+.25*Math.sin(p.ph*3)),s=p.r*14;x.globalAlpha=a;x.drawImage(spr,p.x-s/2,p.y-s/2,s,s)}
     x.globalAlpha=1;if(!RM)requestAnimationFrame(draw)}
