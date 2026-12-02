@@ -371,6 +371,9 @@ a.hb{text-decoration:none;display:inline-block}
 #armSound{position:fixed;left:1.2vw;bottom:1.2vh;z-index:2147482000;font:600 1.3vh/1.2 Arial,sans-serif;color:#fff;background:rgba(160,0,20,.85);
   padding:.6vh .9vw;border-radius:.6vh;pointer-events:none}
 #armSound[hidden]{display:none}
+
+body.preview #hud,body.preview #pz,body.preview #armSound{display:none!important}
+body.preview{cursor:default}
 </style>
 </head>
 <body>
@@ -450,7 +453,7 @@ var IMGS={};
 function driveId(ref){var s=String(ref||''),m=s.match(/^drive:([\w-]+)$/)||s.match(/drive\.google\.com\/(?:thumbnail\?id=|open\?id=|uc\?(?:export=\w+&)?id=|file\/d\/)([\w-]+)/);return m?m[1]:null}
 function imageSrc(ref){
   if(!ref)return null;var id=driveId(ref);
-  if(!id){if(!/^https:\/\//.test(ref))return null;var x=IMGS['u:'+ref];return x&&x.st==='err'&&Date.now()-x.at<300000?null:ref}
+  if(!id){if(!/^(https:\/\/|data:image\/)/.test(ref))return null;var x=IMGS['u:'+ref];return x&&x.st==='err'&&Date.now()-x.at<300000?null:ref}
   if(!CONN)return null;
   var e=IMGS[id];if(!e||(e.st==='err'&&Date.now()-e.at>300000)){loadImg(id);return null}return e.st==='ok'?e.url:null;
 }
@@ -484,7 +487,8 @@ function readConn(){
     return c}
   try{var c2=JSON.parse(localStorage.getItem(LKEY)||'null');return c2&&c2.id&&c2.key?c2:null}catch(e){return null}
 }
-var CONN=readConn(),locked=true,lastSync=0,WX=null,dataKey='';
+var PREVIEW=/[?&]preview=1/.test(location.search);
+var CONN=PREVIEW?null:readConn(),locked=!PREVIEW,lastSync=0,WX=null,dataKey='';
 function forget(){CONN=null;try{localStorage.removeItem(LKEY);localStorage.removeItem(CKEY)}catch(e){}S=normalize({});WX=null;dataKey='';setLocked(true)}
 function setLocked(on){
   var was=locked;locked=on;document.body.classList.toggle('locked',on);
@@ -496,7 +500,7 @@ var failN=0,badKeyN=0,syncT=null;
 function scheduleSync(ms){clearTimeout(syncT);syncT=setTimeout(sync,ms)}
 function backoff(){return [60000,120000,300000,600000][Math.min(failN,3)]}
 function sync(){
-  clearTimeout(syncT);
+  clearTimeout(syncT);if(PREVIEW)return;
   if(!CONN){setLocked(true);return}
   var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&_='+Date.now();
   var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},15000);
@@ -1115,7 +1119,7 @@ function fit(){
   else{stage.style.zoom='';stage.style.transform='scale('+s+')';stage.style.transformOrigin='center'}
 }
 function showRes(){var r=$('#res'),d=window.devicePixelRatio||1;if(!r)return;var ok=0,bad=[];for(var k in IMGS){if(IMGS[k].st==='ok')ok++;else if(IMGS[k].st==='err')bad.push(IMGS[k].why)}
-  r.textContent='Build 2026-12-01e · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
+  r.textContent='Build 2026-12-01f · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
 addEventListener('resize',function(){fit();showRes()});fit();showRes();
 
 function tickClock(){
@@ -1238,6 +1242,7 @@ addEventListener('keydown',function(e){
 
 
 /* ---------- emergency alert ---------- */
+var BUILD_ID='2026-12-01f';
 var Emergency=(function(){
   var box=document.createElement('div');box.id='emg';box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');
   box.innerHTML='<div class="stripe t"></div><div class="ek">Emergency alert</div><h1 class="et"></h1><div class="em"></div><div class="ef"></div><div class="stripe b"></div>';
@@ -1278,13 +1283,14 @@ var Emergency=(function(){
   function apply(a){if(a&&a.on){if(!cur||cur.id!==a.id)show(a)}else hide()}
   function poll(){
     clearTimeout(pollT);
-    if(typeof CONN==='undefined'||!CONN){pollT=setTimeout(poll,10000);return}
-    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&_='+Date.now();
+    if(PREVIEW)return;
+    if(typeof CONN==='undefined'||!CONN){pollT=setTimeout(poll,3000);return}
+    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&b='+BUILD_ID+'&sh='+(cur?encodeURIComponent(cur.id):'0')+'&_='+Date.now();
     var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},8000);
     fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){
-      clearTimeout(to);if(j&&j.ok)apply(j.alert);pollT=setTimeout(poll,10000)
-    }).catch(function(){clearTimeout(to);pollT=setTimeout(poll,10000)})}
-  setTimeout(poll,1500);
+      clearTimeout(to);if(j&&j.ok)apply(j.alert);pollT=setTimeout(poll,3000)
+    }).catch(function(){clearTimeout(to);pollT=setTimeout(poll,4000)})}
+  setTimeout(poll,800);
   return {apply:apply,active:function(){return !!cur},_armed:armed,_paused:function(){return paused}};
 })();
 window.Emergency=Emergency;
@@ -1296,8 +1302,20 @@ $('#lockform').addEventListener('submit',function(e){
   CONN={id:m[1],key:m[2]};storeConn(CONN);$('#setupIn').value='';$('#lockmsg').textContent='Checking…';badKeyN=0;sync();
 });
 
+/* ---------- preview from the Studio ---------- */
+if(PREVIEW){
+  document.body.classList.add('preview');
+  addEventListener('message',function(e){
+    var m=e.data;if(!m||m.type!=='rise-preview'||!m.data)return;
+    try{S=normalize(m.data);dataKey='';WX=m.weather||WX;lastSync=Date.now();renderSync();renderFacts();renderTicker();renderYear();renderWeather();
+      list=playlist(new Date());var i=-1;for(var k=0;k<list.length;k++)if(list[k].key===m.seg){i=k;break}
+      if(i<0)i=0;paused=true;cur=null;idx=i;curStart=Date.now();segDur=864e5;show(list[i],true);
+      parent.postMessage({type:'rise-preview-shown',seg:list[i].key},'*')}catch(err){parent.postMessage({type:'rise-preview-error',msg:String(err)},'*')}
+  });
+  setTimeout(function(){try{parent.postMessage({type:'rise-preview-ready'},'*')}catch(e){}},50);
+}
 /* ---------- boot ---------- */
-loadCache();
+if(!PREVIEW)loadCache();
 document.body.classList.toggle('locked',locked);
 tickClock();renderFacts();renderTicker();renderWeather();renderYear();renderSync();
 advance(1);
