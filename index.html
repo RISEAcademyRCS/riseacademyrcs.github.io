@@ -1119,7 +1119,7 @@ function fit(){
   else{stage.style.zoom='';stage.style.transform='scale('+s+')';stage.style.transformOrigin='center'}
 }
 function showRes(){var r=$('#res'),d=window.devicePixelRatio||1;if(!r)return;var ok=0,bad=[];for(var k in IMGS){if(IMGS[k].st==='ok')ok++;else if(IMGS[k].st==='err')bad.push(IMGS[k].why)}
-  r.textContent='Build 2026-12-01f · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
+  r.textContent='Build 2026-12-01g · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
 addEventListener('resize',function(){fit();showRes()});fit();showRes();
 
 function tickClock(){
@@ -1242,7 +1242,7 @@ addEventListener('keydown',function(e){
 
 
 /* ---------- emergency alert ---------- */
-var BUILD_ID='2026-12-01f';
+var BUILD_ID='2026-12-01g';
 var Emergency=(function(){
   var box=document.createElement('div');box.id='emg';box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');
   box.innerHTML='<div class="stripe t"></div><div class="ek">Emergency alert</div><h1 class="et"></h1><div class="em"></div><div class="ef"></div><div class="stripe b"></div>';
@@ -1288,8 +1288,15 @@ var Emergency=(function(){
     var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&b='+BUILD_ID+'&sh='+(cur?encodeURIComponent(cur.id):'0')+'&_='+Date.now();
     var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},8000);
     fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){
-      clearTimeout(to);if(j&&j.ok)apply(j.alert);pollT=setTimeout(poll,3000)
+      clearTimeout(to);if(j&&j.ok){apply(j.alert);selfUpdate(j.latest)}pollT=setTimeout(poll,3000)
     }).catch(function(){clearTimeout(to);pollT=setTimeout(poll,4000)})}
+  // a screen on an older version reloads itself once (never during an alert); the ?v= makes GitHub send the new file
+  function selfUpdate(latest){
+    if(!latest||latest===BUILD_ID||cur)return;
+    var tried='';try{tried=localStorage.getItem('rise-live-upd')||''}catch(e){}
+    var t=tried.split('|');if(t[0]===latest&&Date.now()-(+t[1]||0)<15*60000)return;
+    try{localStorage.setItem('rise-live-upd',latest+'|'+Date.now())}catch(e){}
+    location.replace(location.pathname+'?v='+encodeURIComponent(latest))}
   setTimeout(poll,800);
   return {apply:apply,active:function(){return !!cur},_armed:armed,_paused:function(){return paused}};
 })();
