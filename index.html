@@ -1119,7 +1119,7 @@ function fit(){
   else{stage.style.zoom='';stage.style.transform='scale('+s+')';stage.style.transformOrigin='center'}
 }
 function showRes(){var r=$('#res'),d=window.devicePixelRatio||1;if(!r)return;var ok=0,bad=[];for(var k in IMGS){if(IMGS[k].st==='ok')ok++;else if(IMGS[k].st==='err')bad.push(IMGS[k].why)}
-  r.textContent='Build 2026-12-01g · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
+  r.textContent='Build 2026-12-01h'+(typeof SCREEN_INFO!=='undefined'&&SCREEN_INFO?' · '+SCREEN_INFO:'')+' · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
 addEventListener('resize',function(){fit();showRes()});fit();showRes();
 
 function tickClock(){
@@ -1242,13 +1242,14 @@ addEventListener('keydown',function(e){
 
 
 /* ---------- emergency alert ---------- */
-var BUILD_ID='2026-12-01g';
+var BUILD_ID='2026-12-01h';
+var SCREEN_INFO='';
 var Emergency=(function(){
   var box=document.createElement('div');box.id='emg';box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');
   box.innerHTML='<div class="stripe t"></div><div class="ek">Emergency alert</div><h1 class="et"></h1><div class="em"></div><div class="ef"></div><div class="stripe b"></div>';
   document.body.appendChild(box);
   var arm=document.createElement('div');arm.id='armSound';arm.textContent='Emergency sound is off on this screen: press any key or click once to turn it on.';document.body.appendChild(arm);
-  var ctx=null,master=null,cur=null,muted=false,sirenT=null,pollT=null,wasPaused=false;
+  var badN=0,ctx=null,master=null,cur=null,muted=false,sirenT=null,pollT=null,wasPaused=false;
   function audio(){
     if(!ctx){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();
       var comp=ctx.createDynamicsCompressor();comp.threshold.value=-6;comp.ratio.value=4;master=ctx.createGain();master.gain.value=1;master.connect(comp);comp.connect(ctx.destination)}catch(e){return null}}
@@ -1285,10 +1286,13 @@ var Emergency=(function(){
     clearTimeout(pollT);
     if(PREVIEW)return;
     if(typeof CONN==='undefined'||!CONN){pollT=setTimeout(poll,3000);return}
-    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&b='+BUILD_ID+'&sh='+(cur?encodeURIComponent(cur.id):'0')+'&_='+Date.now();
+    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&ver='+BUILD_ID+'&sh='+(cur?encodeURIComponent(cur.id):'0')+'&_='+Date.now();
     var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},8000);
     fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){
-      clearTimeout(to);if(j&&j.ok){apply(j.alert);selfUpdate(j.latest)}pollT=setTimeout(poll,3000)
+      clearTimeout(to);
+      if(j&&j.ok){badN=0;apply(j.alert);var si=(j.screen?'Screen: '+j.screen:'')+(j.latest?' · Server '+j.latest:'');if(si!==SCREEN_INFO){SCREEN_INFO=si;try{showRes()}catch(e){}}selfUpdate(j.latest)}
+      else if(j&&j.ok===false){badN++;if(badN>=3){badN=0;try{badKeyN=Math.max(badKeyN,2);sync()}catch(e){}}}   // screen removed in the Studio: lock quickly
+      pollT=setTimeout(poll,3000)
     }).catch(function(){clearTimeout(to);pollT=setTimeout(poll,4000)})}
   // a screen on an older version reloads itself once (never during an alert); the ?v= makes GitHub send the new file
   function selfUpdate(latest){
