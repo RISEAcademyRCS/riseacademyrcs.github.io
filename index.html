@@ -352,6 +352,25 @@ a.hb{text-decoration:none;display:inline-block}
   #bday .bd-kick,#bday .bd-tag,#bday .bd-note,#bday .bd-likes,#bday .bd-name span{opacity:1;transform:none}
   #bday .bd-flake,#bday .bd-conf{display:none}
 }
+
+/* ---------- emergency alert ---------- */
+#emg{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:4vh 5vw;box-sizing:border-box;color:#fff;font-family:'Big Shoulders Display','Archivo',Arial,sans-serif;
+  background:#b00012;overflow:hidden}
+#emg.on{display:flex}
+#emg.loud{animation:emgFlash 1s steps(1) infinite}
+#emg.quiet{background:#1d1d6b}
+@keyframes emgFlash{0%{background:#c4001a}50%{background:#5a000b}}
+#emg .ek{font:800 3.4vh/1 'Archivo',Arial,sans-serif;letter-spacing:.5em;text-transform:uppercase;padding:1.4vh 2.6vw;border:.4vh solid #fff;border-radius:1vh;margin-bottom:4vh}
+#emg .et{font:900 14vh/.95 'Archivo',Arial,sans-serif;letter-spacing:-.01em;text-transform:uppercase;letter-spacing:.01em;margin:0;max-width:92vw;overflow-wrap:break-word}
+#emg .em{font:700 5.2vh/1.25 'Archivo',Arial,sans-serif;margin-top:4vh;max-width:80vw;white-space:pre-line}
+#emg .ef{position:absolute;left:0;right:0;bottom:6vh;font:600 2.2vh/1.3 'Archivo',Arial,sans-serif;opacity:.85}
+#emg .stripe{position:absolute;left:0;right:0;height:3.2vh;background:repeating-linear-gradient(45deg,#ffd400 0 3vh,#111 3vh 6vh)}
+#emg .stripe.t{top:0}#emg .stripe.b{bottom:0}
+#emg.quiet .stripe{display:none}
+#armSound{position:fixed;left:1.2vw;bottom:1.2vh;z-index:2147482000;font:600 1.3vh/1.2 Arial,sans-serif;color:#fff;background:rgba(160,0,20,.85);
+  padding:.6vh .9vw;border-radius:.6vh;pointer-events:none}
+#armSound[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1096,7 +1115,7 @@ function fit(){
   else{stage.style.zoom='';stage.style.transform='scale('+s+')';stage.style.transformOrigin='center'}
 }
 function showRes(){var r=$('#res'),d=window.devicePixelRatio||1;if(!r)return;var ok=0,bad=[];for(var k in IMGS){if(IMGS[k].st==='ok')ok++;else if(IMGS[k].st==='err')bad.push(IMGS[k].why)}
-  r.textContent='Build 2026-12-01d · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
+  r.textContent='Build 2026-12-01e · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
 addEventListener('resize',function(){fit();showRes()});fit();showRes();
 
 function tickClock(){
@@ -1211,10 +1230,64 @@ function full(){var d=document.documentElement;try{if(!document.fullscreenElemen
 $('#bPrev').onclick=function(){go(-1)};$('#bNext').onclick=function(){go(1)};$('#bPause').onclick=function(){setPaused(!paused)};$('#bFull').onclick=full;
 addEventListener('keydown',function(e){
   var tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
+  if(window.Emergency&&Emergency.active())return;
   if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);
   else if(e.key===' '){e.preventDefault();setPaused(!paused)}
   else if(e.key==='f'||e.key==='F')full();
 });
+
+
+/* ---------- emergency alert ---------- */
+var Emergency=(function(){
+  var box=document.createElement('div');box.id='emg';box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');
+  box.innerHTML='<div class="stripe t"></div><div class="ek">Emergency alert</div><h1 class="et"></h1><div class="em"></div><div class="ef"></div><div class="stripe b"></div>';
+  document.body.appendChild(box);
+  var arm=document.createElement('div');arm.id='armSound';arm.textContent='Emergency sound is off on this screen: press any key or click once to turn it on.';document.body.appendChild(arm);
+  var ctx=null,master=null,cur=null,muted=false,sirenT=null,pollT=null,wasPaused=false;
+  function audio(){
+    if(!ctx){try{var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;ctx=new A();
+      var comp=ctx.createDynamicsCompressor();comp.threshold.value=-6;comp.ratio.value=4;master=ctx.createGain();master.gain.value=1;master.connect(comp);comp.connect(ctx.destination)}catch(e){return null}}
+    return ctx}
+  function armed(){return !!(ctx&&ctx.state==='running')}
+  function unlock(){var c=audio();if(c&&c.state!=='running')c.resume().then(upd,upd);else upd()}
+  function upd(){arm.hidden=armed()}
+  ['keydown','pointerdown','touchstart'].forEach(function(e){addEventListener(e,unlock,{passive:true})});
+  setTimeout(function(){var c=audio();if(c&&c.state!=='running')c.resume().then(upd,upd);upd()},500);
+  // two-tone siren with a pause: about 4 s of sound, 1 s of silence, repeating
+  function burst(){
+    if(!cur||!cur.sound||muted)return;var c=audio();if(!c)return;if(c.state!=='running'){c.resume().catch(function(){});return}
+    var t=c.currentTime,o1=c.createOscillator(),o2=c.createOscillator(),g=c.createGain();
+    o1.type='sawtooth';o2.type='square';o2.detune.value=8;
+    for(var i=0;i<8;i++){var f=i%2?660:960;o1.frequency.setValueAtTime(f,t+i*.5);o2.frequency.setValueAtTime(f,t+i*.5)}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.9,t+.03);g.gain.setValueAtTime(.9,t+3.95);g.gain.linearRampToValueAtTime(0,t+4);
+    o1.connect(g);o2.connect(g);g.connect(master);o1.start(t);o2.start(t);o1.stop(t+4.05);o2.stop(t+4.05)}
+  function startSiren(){stopSiren();burst();sirenT=setInterval(burst,5000)}
+  function stopSiren(){clearInterval(sirenT);sirenT=null}
+  function show(a){
+    var first=!cur;cur=a;muted=false;
+    box.querySelector('.ek').textContent='Emergency alert';
+    box.querySelector('.et').textContent=a.title||'Emergency';
+    box.querySelector('.em').textContent=a.msg||'';
+    box.querySelector('.ef').textContent=(a.sound?'Press M on this screen to silence the alarm here. ':'')+'Follow staff directions.';
+    box.className='on '+(a.sound?'loud':'quiet');
+    if(first){wasPaused=typeof paused!=='undefined'&&paused;try{setPaused(true);$('#pz').hidden=true}catch(e){}}
+    try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(function(){})}catch(e){}
+    if(a.sound)startSiren();else stopSiren()}
+  function hide(){if(!cur)return;cur=null;stopSiren();box.className='';try{setPaused(wasPaused)}catch(e){}}
+  addEventListener('keydown',function(e){if(cur&&(e.key==='m'||e.key==='M')){muted=true;stopSiren();box.classList.remove('loud');box.querySelector('.ef').textContent='Alarm silenced on this screen. Follow staff directions.'}});
+  function apply(a){if(a&&a.on){if(!cur||cur.id!==a.id)show(a)}else hide()}
+  function poll(){
+    clearTimeout(pollT);
+    if(typeof CONN==='undefined'||!CONN){pollT=setTimeout(poll,10000);return}
+    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&_='+Date.now();
+    var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},8000);
+    fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){
+      clearTimeout(to);if(j&&j.ok)apply(j.alert);pollT=setTimeout(poll,10000)
+    }).catch(function(){clearTimeout(to);pollT=setTimeout(poll,10000)})}
+  setTimeout(poll,1500);
+  return {apply:apply,active:function(){return !!cur},_armed:armed,_paused:function(){return paused}};
+})();
+window.Emergency=Emergency;
 
 /* ---------- lock form ---------- */
 $('#lockform').addEventListener('submit',function(e){
