@@ -594,7 +594,11 @@ function playlist(now){
     chunk(so,4).forEach(function(c){sp.push({b:[],o:c})});
     sp.forEach(function(p,i){out.push({key:'shout',sub:i,label:'Shoutouts',word:'SHOUT',dur:base+2,render:function(el){rShout(el,p,i,sp.length)}})})}
   if(on.count&&nextCountdowns(now).length)out.push({key:'count',label:'Countdown',word:'SOON',dur:base,render:rCount});
-  return out;
+  // show times set in the Studio (Settings > Show times): outside its hours a screen type is skipped
+  var W=S.settings.windows||{},hm=pad(now.getHours())+':'+pad(now.getMinutes());
+  var inWin=function(k){var w=W[k==='bday'?'shout':k];if(!w||(!w.f&&!w.t))return true;var f=w.f||'00:00',to=w.t||'23:59';return f<=to?(hm>=f&&hm<to):(hm>=f||hm<to)};
+  var kept=out.filter(function(s){return inWin(s.key)});
+  return kept.length?kept:out.filter(function(s){return s.key==='welcome'}).concat(kept);
 }
 
 /* ---------- segment renderers ---------- */
@@ -1119,7 +1123,7 @@ function fit(){
   else{stage.style.zoom='';stage.style.transform='scale('+s+')';stage.style.transformOrigin='center'}
 }
 function showRes(){var r=$('#res'),d=window.devicePixelRatio||1;if(!r)return;var ok=0,bad=[];for(var k in IMGS){if(IMGS[k].st==='ok')ok++;else if(IMGS[k].st==='err')bad.push(IMGS[k].why)}
-  r.textContent='Build 2026-12-01h'+(typeof SCREEN_INFO!=='undefined'&&SCREEN_INFO?' · '+SCREEN_INFO:'')+' · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
+  r.textContent='Build 2026-12-01i'+(typeof SCREEN_INFO!=='undefined'&&SCREEN_INFO?' · '+SCREEN_INFO:'')+' · Drawing at '+Math.round(innerWidth*d)+'×'+Math.round(innerHeight*d)+((ok||bad.length)?' · Pictures: '+ok+' ok'+(bad.length?', '+bad.length+' failed ('+bad[0]+')':''):'')}
 addEventListener('resize',function(){fit();showRes()});fit();showRes();
 
 function tickClock(){
@@ -1242,7 +1246,7 @@ addEventListener('keydown',function(e){
 
 
 /* ---------- emergency alert ---------- */
-var BUILD_ID='2026-12-01h';
+var BUILD_ID='2026-12-01i';
 var SCREEN_INFO='';
 var Emergency=(function(){
   var box=document.createElement('div');box.id='emg';box.setAttribute('role','alert');box.setAttribute('aria-live','assertive');
@@ -1286,7 +1290,7 @@ var Emergency=(function(){
     clearTimeout(pollT);
     if(PREVIEW)return;
     if(typeof CONN==='undefined'||!CONN){pollT=setTimeout(poll,3000);return}
-    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&ver='+BUILD_ID+'&sh='+(cur?encodeURIComponent(cur.id):'0')+'&_='+Date.now();
+    var u='https://script.google.com/macros/s/'+CONN.id+'/exec?k='+encodeURIComponent(CONN.key)+'&alert=1&ver='+BUILD_ID+'&snd='+(armed()?1:0)+'&fs='+(document.fullscreenElement||(innerHeight>=screen.height-2)?1:0)+'&sh='+(cur?encodeURIComponent(cur.id):'0')+'&_='+Date.now();
     var ctl=window.AbortController?new AbortController():null,to=setTimeout(function(){if(ctl)ctl.abort()},8000);
     fetch(u,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){
       clearTimeout(to);
@@ -1325,6 +1329,11 @@ if(PREVIEW){
   });
   setTimeout(function(){try{parent.postMessage({type:'rise-preview-ready'},'*')}catch(e){}},50);
 }
+/* ---------- keep awake, refresh every night ---------- */
+function keepAwake(){try{navigator.wakeLock&&!document.hidden&&navigator.wakeLock.request('screen').catch(function(){})}catch(e){}}
+if(!PREVIEW){keepAwake();document.addEventListener('visibilitychange',keepAwake);
+  setInterval(function(){var d=new Date();if(d.getHours()===3&&d.getMinutes()<10&&!(window.Emergency&&Emergency.active())&&Date.now()-BOOT_AT>3600000)location.reload()},60000)}
+var BOOT_AT=Date.now();
 /* ---------- boot ---------- */
 if(!PREVIEW)loadCache();
 document.body.classList.toggle('locked',locked);
