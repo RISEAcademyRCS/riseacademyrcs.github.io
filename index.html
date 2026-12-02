@@ -1019,7 +1019,7 @@ var Birthday=(function(){
   function light(h){var c=rgb(h).map(function(v){return Math.round(v+(255-v)*.45)});return 'rgb('+c.join(',')+')'}
   /* "Soccer, Minecraft" -> themes; anything not in the list still shows, with a star */
   function themesFor(likes){
-    return String(likes||'').split(/\s*[,;\/]\s*/).filter(Boolean).slice(0,3).map(function(l){
+    return String(likes||'').split(/\s*[,;\/]\s*/).map(function(l){return l.replace(/^[^\p{L}\p{N}]+/u,'').trim()}).filter(Boolean).slice(0,3).map(function(l){
       var t=BY[l.toLowerCase()];if(!t)for(var k in BY){if(k.indexOf(l.toLowerCase())===0||l.toLowerCase().indexOf(k)===0){t=BY[k];break}}
       return t?{label:t[0],icon:t[6],c1:t[3],c2:t[4],tag:t[5]}:{label:l,icon:'star',c1:'#F5B400',c2:'#FF6A1A',tag:'Have an amazing year!'}});
   }
